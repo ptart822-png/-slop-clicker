@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SLOP CLICKER</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+  :root {
+    --bg: #0d0d14;
+    --panel: #17171f;
+    --panel-raised: #1f1f2a;
+    --hotpink: #ff2fa0;
+    --cyan: #2ee6d6;
+    --yellow: #ffe353;
+    --line: #2c2c3a;
+    --text: #ece9f5;
+    --text-dim: #9490a8;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+      radial-gradient(ellipse at 20% 0%, rgba(255,47,160,0.10), transparent 55%),
+      radial-gradient(ellipse at 80% 10%, rgba(46,230,214,0.10), transparent 50%),
+      var(--bg);
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    overflow-x: hidden;
+  }
+
+  h1, .display, .buy-btn, .price-btn, .tab-btn, .prestige-btn {
+    font-family: 'Archivo Black', sans-serif;
+    text-transform: uppercase;
+  }
+
+  .wrap { max-width: 980px; margin: 0 auto; padding: 20px 16px 60px; position: relative; }
+
+  header {
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 12px; padding-bottom: 20px;
+    border-bottom: 2px solid var(--line); margin-bottom: 24px;
+  }
+
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-icon { width: 30px; height: 30px; flex-shrink: 0; }
+  .brand h1 {
+    font-size: 24px; margin: 0; letter-spacing: -0.01em;
+    background: linear-gradient(90deg, var(--hotpink), var(--yellow));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .brand span {
+    color: var(--cyan); font-size: 10px; font-weight: 600; letter-spacing: 0.14em;
+    border: 1px solid var(--cyan); padding: 3px 6px; border-radius: 4px;
+    margin-left: 4px;
+  }
+
+  .currencies { display: flex; gap: 10px; }
+  .currency-pill {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 8px; padding: 7px 14px;
+  }
+  .currency-pill svg { width: 18px; height: 18px; flex-shrink: 0; }
+  .currency-pill .val { font-family: 'Archivo Black', sans-serif; font-size: 16px; }
+  .currency-pill.views .val { color: var(--text); }
+  .currency-pill.clout .val { color: var(--yellow); }
+  .currency-pill.multiplier { border-color: var(--hotpink); }
+  .currency-pill.multiplier .val { color: var(--hotpink); }
+
+  .layout { display: grid; grid-template-columns: 1.1fr 1fr; gap: 20px; }
+  @media (max-width: 720px) { .layout { grid-template-columns: 1fr; } }
+
+  .forge-panel {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 26px 20px; display: flex; flex-direction: column; align-items: center;
+    position: relative; overflow: hidden;
+  }
+  .forge-panel::before {
+    content: ""; position: absolute; inset: 0;
+    background: repeating-linear-gradient(0deg, rgba(255,255,255,0.015) 0 1px, transparent 1px 3px);
+    pointer-events: none;
+  }
+  .forge-panel.screen-shake { animation: shake 0.3s ease; }
+  @keyframes shake {
+    0%, 100% { transform: translate(0,0); }
+    25% { transform: translate(-4px, 2px); }
+    50% { transform: translate(4px, -2px); }
+    75% { transform: translate(-3px, -1px); }
+  }
+
+  .rate-line { font-size: 12px; color: var(--text-dim); margin-bottom: 18px; text-align: center; }
+  .rate-line b { color: var(--cyan); }
+
+  #anvil-btn {
+    width: 200px; height: 200px; border-radius: 20px; border: none; cursor: pointer;
+    background: linear-gradient(155deg, #24243a, #131320);
+    box-shadow:
+      0 0 0 3px var(--hotpink),
+      0 0 0 6px #0a0a10,
+      0 14px 34px rgba(255,47,160,0.22);
+    position: relative; transition: transform 0.06s ease;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #anvil-btn svg { width: 96px; height: 96px; }
+  #anvil-btn:active { transform: scale(0.94) rotate(-1deg); }
+  #anvil-btn.hit { box-shadow: 0 0 0 3px var(--cyan), 0 0 0 6px #0a0a10, 0 14px 50px rgba(46,230,214,0.4); }
+  #anvil-btn.crit { box-shadow: 0 0 0 4px var(--yellow), 0 0 0 8px #0a0a10, 0 0 60px rgba(255,227,83,0.7); }
+  #anvil-btn.idle-pulse { animation: idlePulse 2.4s ease-in-out infinite; }
+  @keyframes idlePulse {
+    0%, 100% { box-shadow: 0 0 0 3px var(--hotpink), 0 0 0 6px #0a0a10, 0 14px 34px rgba(255,47,160,0.22); }
+    50% { box-shadow: 0 0 0 3px var(--hotpink), 0 0 0 6px #0a0a10, 0 14px 44px rgba(255,47,160,0.5); }
+  }
+
+  .click-power { margin-top: 18px; font-size: 12px; color: var(--text-dim); }
+  .click-power b { color: var(--text); }
+
+  .float {
+    position: absolute; font-family: 'Archivo Black', sans-serif; font-size: 19px;
+    color: var(--yellow); pointer-events: none; animation: floatUp 0.9s ease-out forwards;
+    white-space: nowrap; left: 50%; top: 30%;
+  }
+  .float.crit { font-size: 30px; color: var(--hotpink); text-shadow: 0 0 12px rgba(255,47,160,0.8); }
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -70px) scale(1.15); }
+  }
+
+  .bonus-popup {
+    position: fixed;
+    width: 58px; height: 58px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #3a3450, var(--panel-raised) 65%);
+    box-shadow: 0 0 24px rgba(255,227,83,0.6), 0 0 0 3px var(--yellow);
+    border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    z-index: 999;
+    animation: bonusAppear 0.4s ease-out, bonusFloat 2.2s ease-in-out infinite 0.4s;
+  }
+  .bonus-popup svg { width: 30px; height: 30px; }
+  @keyframes bonusAppear {
+    0% { transform: scale(0); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  @keyframes bonusFloat {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-10px) scale(1.06); }
+  }
+
+  .event-banner {
+    position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+    background: var(--panel); border: 1px solid var(--hotpink); border-radius: 10px;
+    padding: 12px 18px; display: flex; align-items: center; gap: 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4); z-index: 1000;
+    animation: bannerIn 0.35s ease-out;
+    max-width: 90vw;
+  }
+  @keyframes bannerIn { 0% { opacity: 0; transform: translate(-50%, -16px); } 100% { opacity: 1; transform: translate(-50%, 0); } }
+  .event-banner .msg { font-size: 13px; display: flex; align-items: center; gap: 8px; }
+  .event-banner .msg svg { width: 18px; height: 18px; flex-shrink: 0; }
+  .event-banner .msg b { color: var(--hotpink); }
+  .event-banner button {
+    background: var(--hotpink); border: none; color: #1a0110; font-size: 11px;
+    font-weight: 700; padding: 6px 10px; border-radius: 6px; cursor: pointer;
+    font-family: 'Archivo Black', sans-serif; text-transform: uppercase; flex-shrink: 0;
+  }
+
+  .side-panel {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    display: flex; flex-direction: column; min-height: 420px;
+  }
+  .tabs { display: flex; border-bottom: 1px solid var(--line); }
+  .tab-btn {
+    flex: 1; background: none; border: none; color: var(--text-dim);
+    font-size: 10.5px; letter-spacing: 0.03em; padding: 14px 6px; cursor: pointer;
+    border-bottom: 2px solid transparent;
+  }
+  .tab-btn.active { color: var(--text); border-bottom-color: var(--hotpink); }
+
+  .tab-content { padding: 16px; overflow-y: auto; max-height: 480px; }
+  .tab-content.hidden { display: none; }
+
+  .icon-chip {
+    width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--bg); border: 1px solid var(--line);
+  }
+  .icon-chip svg { width: 22px; height: 22px; }
+
+  .worker-row {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--panel-raised); border: 1px solid var(--line);
+    border-radius: 10px; padding: 12px; margin-bottom: 10px;
+  }
+  .worker-info { flex: 1; min-width: 0; }
+  .worker-name { font-size: 14px; font-weight: 700; color: var(--text); }
+  .worker-desc { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+  .worker-owned { font-size: 11px; color: var(--cyan); margin-top: 4px; }
+
+  .buy-btn {
+    background: var(--bg); border: 1px solid var(--hotpink); color: var(--hotpink);
+    font-size: 11px; border-radius: 8px; padding: 10px 12px; cursor: pointer;
+    text-align: center; min-width: 84px; flex-shrink: 0;
+  }
+  .buy-btn:disabled { border-color: #383846; color: #4a4a5c; cursor: not-allowed; }
+  .buy-btn small { display: block; font-size: 10px; opacity: 0.8; font-weight: 400; margin-top: 2px; text-transform: none; font-family: 'Space Grotesk', sans-serif; }
+
+  .upgrade-row {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--panel-raised); border: 1px solid var(--line);
+    border-radius: 10px; padding: 12px; margin-bottom: 10px;
+  }
+  .upgrade-row.owned { opacity: 0.45; }
+  .upgrade-row .icon-chip { width: 34px; height: 34px; }
+  .upgrade-row .icon-chip svg { width: 18px; height: 18px; }
+
+  .gem-pack {
+    display: flex; align-items: center; gap: 14px;
+    background: var(--panel-raised); border: 1px solid var(--line);
+    border-radius: 10px; padding: 14px; margin-bottom: 10px;
+  }
+  .gem-pack.best { border-color: var(--yellow); box-shadow: 0 0 0 1px var(--yellow) inset; }
+  .gem-pack .icon-chip { width: 44px; height: 44px; }
+  .gem-pack .icon-chip svg { width: 24px; height: 24px; }
+  .gem-info { flex: 1; }
+  .gem-amount { font-family: 'Archivo Black', sans-serif; font-size: 15px; color: var(--yellow); }
+  .gem-tag { display: inline-block; margin-left: 8px; font-size: 9px; background: var(--yellow); color: #241c04; padding: 2px 6px; border-radius: 4px; font-weight: 700; }
+  .gem-bonus { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+
+  .price-btn {
+    background: linear-gradient(135deg, var(--hotpink), #ff7ac0);
+    border: none; color: #1a0110; font-size: 13px; padding: 10px 18px;
+    border-radius: 8px; cursor: pointer; flex-shrink: 0;
+  }
+
+  .shop-note { font-size: 11px; color: var(--text-dim); line-height: 1.5; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); text-transform: none; }
+
+  .prestige-box {
+    background: linear-gradient(135deg, rgba(255,47,160,0.08), rgba(46,230,214,0.06));
+    border: 1px solid var(--hotpink); border-radius: 10px; padding: 14px;
+    margin-bottom: 14px; text-align: center;
+  }
+  .prestige-box .ptitle { font-size: 12px; color: var(--hotpink); margin-bottom: 4px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .prestige-box .ptitle svg { width: 16px; height: 16px; }
+  .prestige-box .pdesc { font-size: 11px; color: var(--text-dim); margin-bottom: 10px; text-transform: none; line-height: 1.5; }
+  .prestige-btn {
+    background: linear-gradient(135deg, var(--hotpink), var(--cyan));
+    border: none; color: #0a0510; font-size: 13px; padding: 10px 20px;
+    border-radius: 8px; cursor: pointer; width: 100%;
+  }
+  .prestige-btn:disabled { background: #2a2a36; color: #55556a; cursor: not-allowed; }
+
+  .datacenter-farm {
+    width: 100%; margin-top: 22px; padding-top: 16px;
+    border-top: 1px dashed var(--line);
+  }
+  .datacenter-farm.hidden { display: none; }
+  .farm-label {
+    font-family: 'Archivo Black', sans-serif; font-size: 10.5px; letter-spacing: 0.1em;
+    color: var(--text-dim); text-align: center; margin-bottom: 10px;
+  }
+  .farm-label span { color: var(--cyan); }
+  .farm-grid {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
+    max-height: 132px; overflow-y: auto; padding: 2px;
+  }
+  .farm-unit {
+    width: 30px; height: 30px; border-radius: 7px; flex-shrink: 0;
+    background: var(--bg); border: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: center;
+    position: relative; cursor: default;
+    animation: farmBlink 2.6s ease-in-out infinite;
+    animation-delay: calc(var(--i) * -0.13s);
+  }
+  .farm-unit svg { width: 18px; height: 18px; }
+  @keyframes farmBlink {
+    0%, 100% { box-shadow: 0 0 0 1px transparent; filter: brightness(1); }
+    50% { box-shadow: 0 0 8px rgba(46,230,214,0.55), 0 0 0 1px var(--cyan); filter: brightness(1.25); }
+  }
+  .farm-unit.overflow {
+    font-family: 'Archivo Black', sans-serif; font-size: 10px; color: var(--text-dim);
+    animation: none; background: var(--panel-raised);
+  }
+
+  ::-webkit-scrollbar { width: 8px; }
+  ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <span class="brand-icon" id="brand-icon-slot"></span>
+      <h1>Slop Clicker</h1>
+      <span>100% ORGANIC AI CONTENT</span>
+    </div>
+    <div class="currencies">
+      <div class="currency-pill views"><span id="views-icon-slot"></span><span class="val" id="ingot-count">0</span></div>
+      <div class="currency-pill multiplier" id="mult-pill" style="display:none;"><span id="mult-icon-slot"></span><span class="val" id="mult-count">x1</span></div>
+      <div class="currency-pill clout"><span id="clout-icon-slot"></span><span class="val" id="gem-count">0</span></div>
+    </div>
+  </header>
+
+  <div class="layout">
+
+    <div class="forge-panel" id="forge-panel">
+      <div class="rate-line">Generating <b id="rate-display">0</b> views/sec</div>
+      <button id="anvil-btn"></button>
+      <div class="click-power">+<b id="click-power-display">1</b> view per post</div>
+      <div class="datacenter-farm hidden" id="datacenter-farm">
+        <div class="farm-label">DATA CENTERS <span id="farm-count">0</span></div>
+        <div class="farm-grid" id="farm-grid"></div>
+      </div>
+    </div>
+
+    <div class="side-panel">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="workers">Team</button>
+        <button class="tab-btn" data-tab="upgrades">Upgrades</button>
+        <button class="tab-btn" data-tab="prestige">Go Viral</button>
+        <button class="tab-btn" data-tab="shop">Clout Shop</button>
+      </div>
+
+      <div class="tab-content" id="tab-workers"></div>
+      <div class="tab-content hidden" id="tab-upgrades"></div>
+      <div class="tab-content hidden" id="tab-prestige"></div>
+      <div class="tab-content hidden" id="tab-shop">
+        <div class="gem-pack">
+          <div class="icon-chip" data-icon="coin"></div>
+          <div class="gem-info">
+            <div class="gem-amount">50 Clout</div>
+            <div class="gem-bonus">A starter pack of engagement</div>
+          </div>
+          <button class="price-btn" data-pack="pack1">$1.99</button>
+        </div>
+        <div class="gem-pack">
+          <div class="icon-chip" data-icon="coin"></div>
+          <div class="gem-info">
+            <div class="gem-amount">300 Clout<span class="gem-tag">+15%</span></div>
+            <div class="gem-bonus">Popular pick</div>
+          </div>
+          <button class="price-btn" data-pack="pack2">$9.99</button>
+        </div>
+        <div class="gem-pack best">
+          <div class="icon-chip" data-icon="coin"></div>
+          <div class="gem-info">
+            <div class="gem-amount">1,200 Clout<span class="gem-tag">+35%</span></div>
+            <div class="gem-bonus">Best value</div>
+          </div>
+          <button class="price-btn" data-pack="pack3">$29.99</button>
+        </div>
+        <div class="gem-pack">
+          <div class="icon-chip" data-icon="coin"></div>
+          <div class="gem-info">
+            <div class="gem-amount">3,000 Clout<span class="gem-tag">+50%</span></div>
+            <div class="gem-bonus">Content mogul tier</div>
+          </div>
+          <button class="price-btn" data-pack="pack4">$59.99</button>
+        </div>
+        <div class="shop-note">Purchases open Stripe Checkout in a new tab. Clout is added once payment completes.</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ============ CUSTOM SVG ICON LIBRARY (no emoji, no external images) ============
+const ICONS = {
+  robot: (c) => `<svg viewBox="0 0 24 24" fill="none"><rect x="5" y="9" width="14" height="11" rx="3" fill="${c}"/><rect x="9" y="3" width="6" height="5" rx="1.5" fill="${c}"/><line x1="12" y1="3" x2="12" y2="1" stroke="${c}" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="1" r="1.1" fill="${c}"/><circle cx="9.5" cy="14.5" r="1.6" fill="#0d0d14"/><circle cx="14.5" cy="14.5" r="1.6" fill="#0d0d14"/><rect x="8" y="17.5" width="8" height="1.6" rx="0.8" fill="#0d0d14"/><rect x="1.5" y="12" width="2.2" height="5" rx="1.1" fill="${c}"/><rect x="20.3" y="12" width="2.2" height="5" rx="1.1" fill="${c}"/></svg>`,
+  eye: (c) => `<svg viewBox="0 0 24 24" fill="none"><path d="M2 12C2 12 6 5.5 12 5.5C18 5.5 22 12 22 12C22 12 18 18.5 12 18.5C6 18.5 2 12 2 12Z" fill="${c}"/><circle cx="12" cy="12" r="3.4" fill="#0d0d14"/><circle cx="13" cy="11" r="1" fill="${c}"/></svg>`,
+  coin: (c) => `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="${c}"/><circle cx="12" cy="12" r="9" stroke="#0d0d14" stroke-width="0" /><circle cx="12" cy="12" r="6.4" fill="none" stroke="#0d0d14" stroke-width="1.3" stroke-dasharray="2 2.4"/><path d="M12 8.2V15.8M9.6 9.8C9.6 9.8 10.4 9 12 9C13.6 9 14.4 9.8 14.4 10.5C14.4 12 9.6 12 9.6 13.5C9.6 14.2 10.4 15 12 15C13.6 15 14.4 14.2 14.4 14.2" stroke="#0d0d14" stroke-width="1.3" stroke-linecap="round"/></svg>`,
+  flame: (c) => `<svg viewBox="0 0 24 24" fill="none"><path d="M12 2C12 2 7 7 7 12.5C7 16.6 9.5 19 12 19C14.5 19 17 16.6 17 12.5C17 11 16.3 9.7 15.7 9C15.9 10.2 15.3 11 14.6 11.3C15 9 13.5 6.5 12 2Z" fill="${c}"/><path d="M12 10.5C12 10.5 10 13 10 15C10 16.4 10.9 17.3 12 17.3C13.1 17.3 14 16.4 14 15C14 13.6 13 12 12 10.5Z" fill="#0d0d14"/></svg>`,
+  intern: (c) => `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="7" r="3.2" fill="${c}"/><rect x="4" y="15" width="16" height="2.4" rx="1.2" fill="${c}"/><path d="M6 15C6 12.5 8.5 11 12 11C15.5 11 18 12.5 18 15" stroke="${c}" stroke-width="2" fill="none" stroke-linecap="round"/><rect x="9" y="18" width="6" height="3" rx="0.8" fill="${c}"/></svg>`,
+  wizard: (c) => `<svg viewBox="0 0 24 24" fill="none"><path d="M12 2L19 16H5L12 2Z" fill="${c}"/><ellipse cx="12" cy="16.5" rx="8" ry="2" fill="${c}"/><circle cx="12" cy="7" r="0.9" fill="#0d0d14"/><circle cx="10" cy="10.5" r="0.7" fill="#0d0d14"/><circle cx="14" cy="10.5" r="0.7" fill="#0d0d14"/></svg>`,
+  oldman: (c) => `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="9" r="5" fill="${c}"/><path d="M6.5 9C6.5 9 8 5.5 12 5.5C16 5.5 17.5 9 17.5 9" stroke="#0d0d14" stroke-width="0" /><rect x="8" y="8.3" width="3.2" height="1.6" rx="0.8" stroke="#0d0d14" stroke-width="1.1" fill="none"/><rect x="12.8" y="8.3" width="3.2" height="1.6" rx="0.8" stroke="#0d0d14" stroke-width="1.1" fill="none"/><line x1="11.2" y1="9" x2="12.8" y2="9" stroke="#0d0d14" stroke-width="1.1"/><path d="M8 13C8 13 9.5 14.5 12 14.5C14.5 14.5 16 13 16 13" stroke="#0d0d14" stroke-width="1.3" fill="none" stroke-linecap="round"/><rect x="6" y="18" width="12" height="2.5" rx="1.2" fill="${c}"/></svg>`,
+  palette: (c) => `<svg viewBox="0 0 24 24" fill="none"><path d="M12 3C6.5 3 2 6.9 2 11.7C2 15 4.6 16 6.6 16C7.4 16 7.9 15.5 7.9 14.8C7.9 14.2 7.5 13.9 7.5 13.2C7.5 12.4 8.2 11.8 9.1 11.8H14.5C18 11.8 22 9.8 22 6.5C22 4.5 18.2 3 12 3Z" fill="${c}"/><circle cx="7" cy="8" r="1.1" fill="#0d0d14"/><circle cx="11" cy="6.3" r="1.1" fill="#0d0d14"/><circle cx="16" cy="7" r="1.1" fill="#0d0d14"/><circle cx="18.3" cy="10" r="1.1" fill="#0d0d14"/></svg>`,
+  mic: (c) => `<svg viewBox="0 0 24 24" fill="none"><rect x="9" y="2" width="6" height="12" rx="3" fill="${c}"/><path d="M6 11C6 14.3 8.7 17 12 17C15.3 17 18 14.3 18 11" stroke="${c}" stroke-width="2" fill="none" stroke-linecap="round"/><line x1="12" y1="17" x2="12" y2="21" stroke="${c}" stroke-width="2" stroke-linecap="round"/><line x1="8.5" y1="21" x2="15.5" y2="21" stroke="${c}" stroke-width="2" stroke-linecap="round"/></svg>`,
+  influencer: (c) => `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="none" stroke="${c}" stroke-width="1.6" stroke-dasharray="2.4 2.4"/><circle cx="12" cy="10" r="3" fill="${c}"/><path d="M6.5 19C6.5 15.8 8.9 14 12 14C15.1 14 17.5 15.8 17.5 19" fill="${c}"/></svg>`,
+  cursor: (c) => `<svg viewBox="0 0 24 24" fill="none"><path d="M6 3L19 10L13 12L11 18L6 3Z" fill="${c}"/></svg>`,
+  camera: (c) => `<svg viewBox="0 0 24 24" fill="none"><rect x="3" y="7" width="18" height="13" rx="2.5" fill="${c}"/><path d="M8 7L9.5 4.5H14.5L16 7" stroke="${c}" stroke-width="2" fill="none" stroke-linejoin="round"/><circle cx="12" cy="13.5" r="4" fill="#0d0d14"/><circle cx="12" cy="13.5" r="2" fill="${c}"/></svg>`,
+  clipboard: (c) => `<svg viewBox="0 0 24 24" fill="none"><rect x="5" y="4" width="14" height="17" rx="2" fill="${c}"/><rect x="9" y="2" width="6" height="3.5" rx="1" fill="#0d0d14" stroke="${c}" stroke-width="1"/><line x1="8" y1="11" x2="16" y2="11" stroke="#0d0d14" stroke-width="1.4" stroke-linecap="round"/><line x1="8" y1="14.5" x2="16" y2="14.5" stroke="#0d0d14" stroke-width="1.4" stroke-linecap="round"/><line x1="8" y1="18" x2="13" y2="18" stroke="#0d0d14" stroke-width="1.4" stroke-linecap="round"/></svg>`,
+  antenna: (c) => `<svg viewBox="0 0 24 24" fill="none"><line x1="12" y1="10" x2="12" y2="22" stroke="${c}" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7" r="2.3" fill="${c}"/><path d="M7 11C7 8 9.2 5.5 12 5.5C14.8 5.5 17 8 17 11" stroke="${c}" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M4 13C4 8 7.5 3.5 12 3.5C16.5 3.5 20 8 20 13" stroke="${c}" stroke-width="1.6" fill="none" stroke-linecap="round" opacity="0.55"/></svg>`,
+  burst: (c) => `<svg viewBox="0 0 24 24" fill="none"><path d="M12 1L14 8L21 6L16 11.5L22 15L14.5 15.5L16 22L12 16.5L8 22L9.5 15.5L2 15L8 11.5L3 6L10 8L12 1Z" fill="${c}"/></svg>`,
+  bonus: (c) => `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="${c}"/><path d="M9 12L11 14.5L15.5 9" stroke="#0d0d14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`,
+  warn: (c) => `<svg viewBox="0 0 24 24" fill="none"><path d="M12 3L22 20H2L12 3Z" fill="${c}"/><rect x="11" y="9.5" width="2" height="5" rx="1" fill="#0d0d14"/><circle cx="12" cy="17" r="1.1" fill="#0d0d14"/></svg>`,
+  rocket: (c) => `<svg viewBox="0 0 24 24" fill="none"><path d="M12 2C15 4 17 8 17 12C17 14 16.3 15.6 15.5 16.8L12 20L8.5 16.8C7.7 15.6 7 14 7 12C7 8 9 4 12 2Z" fill="${c}"/><circle cx="12" cy="10.5" r="1.8" fill="#0d0d14"/><path d="M8 15L4.5 18.5L6 14.5L8 15Z" fill="${c}"/><path d="M16 15L19.5 18.5L18 14.5L16 15Z" fill="${c}"/></svg>`,
+  datacenter: (c) => `<svg viewBox="0 0 24 24" fill="none"><rect x="3" y="2" width="18" height="20" rx="1.5" fill="${c}"/><rect x="5.5" y="4.5" width="13" height="3.2" rx="0.6" fill="#0d0d14"/><circle cx="7.3" cy="6.1" r="0.7" fill="${c}"/><rect x="5.5" y="9" width="13" height="3.2" rx="0.6" fill="#0d0d14"/><circle cx="7.3" cy="10.6" r="0.7" fill="${c}"/><rect x="5.5" y="13.5" width="13" height="3.2" rx="0.6" fill="#0d0d14"/><circle cx="7.3" cy="15.1" r="0.7" fill="${c}"/><line x1="9.5" y1="6.1" x2="15.5" y2="6.1" stroke="${c}" stroke-width="1" stroke-linecap="round"/><line x1="9.5" y1="10.6" x2="15.5" y2="10.6" stroke="${c}" stroke-width="1" stroke-linecap="round"/><line x1="9.5" y1="15.1" x2="15.5" y2="15.1" stroke="${c}" stroke-width="1" stroke-linecap="round"/><rect x="5.5" y="18.3" width="13" height="1.7" rx="0.6" fill="#0d0d14"/></svg>`,
+};
+
+function svgIcon(name, color) {
+  const fn = ICONS[name] || ICONS.coin;
+  return fn(color);
+}
+
+// ============ STATE ============
+let state = {
+  ingots: 0,
+  gems: 0,
+  clickPower: 1,
+  lifetimeViews: 0,
+  viralMultiplier: 1,
+  workers: { intern: 0, botFarm: 0, seoWizard: 0, promptEngineer: 0, cryptoGrifter: 0, podcastBro: 0, weirdTrickGuy: 0, aiInfluencer: 0, dataCenter: 0 },
+  upgrades: {}
+};
+
+const WORKERS = [
+  { id: 'intern', icon: 'intern', name: 'Unpaid Intern', desc: 'Reposts memes with no credit', baseCost: 15, baseRate: 0.2 },
+  { id: 'botFarm', icon: 'robot', name: 'Bot Farm', desc: 'Fake accounts, real numbers', baseCost: 100, baseRate: 1.5 },
+  { id: 'seoWizard', icon: 'wizard', name: 'SEO Wizard', desc: '"Top 10 Best" articles, forever', baseCost: 600, baseRate: 8 },
+  { id: 'weirdTrickGuy', icon: 'oldman', name: 'One Weird Trick Guy', desc: 'Doctors hate him', baseCost: 2200, baseRate: 22 },
+  { id: 'promptEngineer', icon: 'palette', name: 'Prompt Engineer', desc: 'Six-fingered art, infinite supply', baseCost: 3500, baseRate: 40 },
+  { id: 'podcastBro', icon: 'mic', name: 'Podcast Bro', desc: '4 hours, no editing, no point', baseCost: 9000, baseRate: 90 },
+  { id: 'cryptoGrifter', icon: 'coin', name: 'Crypto Grifter', desc: 'Launching a coin as we speak', baseCost: 14000, baseRate: 150 },
+  { id: 'aiInfluencer', icon: 'influencer', name: 'AI Influencer', desc: 'Never sleeps, never blinks right', baseCost: 20000, baseRate: 220 },
+  { id: 'dataCenter', icon: 'datacenter', name: 'Data Center', desc: 'A literal warehouse of GPUs slopping 24/7', baseCost: 75000, baseRate: 650 },
+];
+
+const UPGRADES = [
+  { id: 'strongArm', icon: 'cursor', name: 'Rage Bait Titles', desc: 'Doubles clicks per post', cost: 250, apply: () => state.clickPower *= 2 },
+  { id: 'temperedHammer', icon: 'camera', name: 'Stock Photo Pack', desc: '+5 flat click power', cost: 1000, apply: () => state.clickPower += 5 },
+  { id: 'apprenticeTraining', icon: 'clipboard', name: 'Intern Handbook', desc: 'Interns produce 2x', cost: 800, apply: () => {} },
+  { id: 'furnaceUpgrade', icon: 'antenna', name: 'Botnet Expansion', desc: 'Bot Farms produce 2x', cost: 4000, apply: () => {} },
+  { id: 'critChance', icon: 'burst', name: 'Algorithm Boost', desc: 'Doubles your chance of a viral (crit) post', cost: 1500, apply: () => {} },
+];
+
+// Pack contents (price, gem amount) are defined server-side in slop-server/index.js
+// so a tampered client request can't grant free Clout. The pack IDs below
+// (pack1..pack4) must match what's registered there.
+
+const STORAGE_KEY = 'slop-clicker-save-v3';
+const PRESTIGE_THRESHOLD = 1000000;
+// Set this to wherever you deploy the server in /slop-server (index.js).
+const PAYMENT_API = 'http://localhost:4242';
+
+// ============ Static icon slots (header, main button) ============
+document.getElementById('brand-icon-slot').innerHTML = svgIcon('robot', '#ff2fa0');
+document.getElementById('views-icon-slot').innerHTML = svgIcon('eye', '#ece9f5');
+document.getElementById('mult-icon-slot').innerHTML = svgIcon('flame', '#ff2fa0');
+document.getElementById('clout-icon-slot').innerHTML = svgIcon('coin', '#ffe353');
+document.getElementById('anvil-btn').innerHTML = svgIcon('robot', '#ff2fa0');
+document.querySelectorAll('[data-icon="coin"]').forEach(el => { el.innerHTML = svgIcon('coin', '#ffe353'); });
+
+async function saveGame() {
+  try { await window.storage.set(STORAGE_KEY, JSON.stringify(state)); }
+  catch (e) { console.error('Save failed', e); }
+}
+
+async function loadGame() {
+  try {
+    const result = await window.storage.get(STORAGE_KEY);
+    if (result && result.value) {
+      const loaded = JSON.parse(result.value);
+      state = { ...state, ...loaded, workers: { ...state.workers, ...loaded.workers }, upgrades: { ...state.upgrades, ...loaded.upgrades } };
+    }
+  } catch (e) {}
+  renderAll();
+  scheduleRandomEvent();
+  handleCheckoutReturn();
+  syncGemBalance();
+  setInterval(syncGemBalance, 30000);
+}
+
+function workerCost(worker, ownedCount) {
+  return Math.ceil(worker.baseCost * Math.pow(1.15, ownedCount));
+}
+
+function currentRate() {
+  let rate = 0;
+  WORKERS.forEach(w => {
+    let mult = 1;
+    if (w.id === 'intern' && state.upgrades.apprenticeTraining) mult = 2;
+    if (w.id === 'botFarm' && state.upgrades.furnaceUpgrade) mult = 2;
+    rate += state.workers[w.id] * w.baseRate * mult;
+  });
+  return rate * state.viralMultiplier * (state.tempBoostActive ? state.tempBoostMult : 1) * (state.debuffActive ? 0.3 : 1);
+}
+
+function fmt(n) {
+  if (n >= 1e12) return (n / 1e12).toFixed(2) + 'T';
+  if (n >= 1e9) return (n / 1e9).toFixed(2) + 'B';
+  if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+  if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+  return Math.floor(n).toString();
+}
+
+function renderTop() {
+  document.getElementById('ingot-count').textContent = fmt(state.ingots);
+  document.getElementById('gem-count').textContent = fmt(state.gems);
+  document.getElementById('rate-display').textContent = fmt(currentRate());
+  document.getElementById('click-power-display').textContent = fmt(state.clickPower * state.viralMultiplier);
+  const multPill = document.getElementById('mult-pill');
+  if (state.viralMultiplier > 1) {
+    multPill.style.display = 'flex';
+    document.getElementById('mult-count').textContent = 'x' + state.viralMultiplier.toFixed(1);
+  }
+}
+
+function renderWorkers() {
+  const container = document.getElementById('tab-workers');
+  container.innerHTML = '';
+  WORKERS.forEach(w => {
+    const owned = state.workers[w.id];
+    const cost = workerCost(w, owned);
+    const row = document.createElement('div');
+    row.className = 'worker-row';
+    row.innerHTML = `
+      <div class="icon-chip">${svgIcon(w.icon, '#ece9f5')}</div>
+      <div class="worker-info">
+        <div class="worker-name">${w.name}</div>
+        <div class="worker-desc">${w.desc} · ${w.baseRate}/sec each</div>
+        <div class="worker-owned">Hired: ${owned}</div>
+      </div>
+      <button class="buy-btn" ${state.ingots < cost ? 'disabled' : ''} data-worker="${w.id}">
+        Hire<small>${fmt(cost)} views</small>
+      </button>
+    `;
+    container.appendChild(row);
+  });
+}
+
+function renderUpgrades() {
+  const container = document.getElementById('tab-upgrades');
+  container.innerHTML = '';
+  UPGRADES.forEach(u => {
+    const owned = !!state.upgrades[u.id];
+    const row = document.createElement('div');
+    row.className = 'upgrade-row' + (owned ? ' owned' : '');
+    row.innerHTML = `
+      <div class="icon-chip">${svgIcon(u.icon, '#2ee6d6')}</div>
+      <div class="worker-info">
+        <div class="worker-name">${u.name}</div>
+        <div class="worker-desc">${u.desc}</div>
+      </div>
+      <button class="buy-btn" ${owned || state.ingots < u.cost ? 'disabled' : ''} data-upgrade="${u.id}">
+        ${owned ? 'Owned' : 'Buy'}<small>${owned ? '' : fmt(u.cost) + ' views'}</small>
+      </button>
+    `;
+    container.appendChild(row);
+  });
+}
+
+function prestigeGainPreview() {
+  const banked = Math.floor(state.lifetimeViews / PRESTIGE_THRESHOLD);
+  return banked * 0.1;
+}
+
+function renderPrestige() {
+  const container = document.getElementById('tab-prestige');
+  const gain = prestigeGainPreview();
+  const canPrestige = gain > 0;
+  container.innerHTML = `
+    <div class="prestige-box">
+      <div class="ptitle">${svgIcon('rocket', '#ff2fa0')} GO VIRAL</div>
+      <div class="pdesc">Wipe your team and views to relaunch as an influencer. You keep Clout and gain a permanent production multiplier based on lifetime views.</div>
+      <div class="pdesc" style="color:var(--yellow);">Lifetime views: ${fmt(state.lifetimeViews)} · Current multiplier: x${state.viralMultiplier.toFixed(1)}</div>
+      <div class="pdesc" style="color:${canPrestige ? 'var(--cyan)' : 'var(--text-dim)'};">${canPrestige ? 'Going viral now grants +' + gain.toFixed(1) + 'x' : 'Reach ' + fmt(PRESTIGE_THRESHOLD) + ' lifetime views to unlock your first multiplier'}</div>
+      <button class="prestige-btn" id="prestige-btn" ${canPrestige ? '' : 'disabled'}>Go Viral${canPrestige ? ' (+' + gain.toFixed(1) + 'x)' : ''}</button>
+    </div>
+  `;
+  const btn = document.getElementById('prestige-btn');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      const gainNow = prestigeGainPreview();
+      if (gainNow <= 0) return;
+      state.viralMultiplier += gainNow;
+      state.ingots = 0;
+      state.clickPower = 1;
+      state.lifetimeViews = 0;
+      Object.keys(state.workers).forEach(k => state.workers[k] = 0);
+      state.upgrades = {};
+      renderAll();
+      saveGame();
+      showEventBanner('rocket', `<b>You went viral!</b> Permanent multiplier is now x${state.viralMultiplier.toFixed(1)}`, []);
+    });
+  }
+}
+
+const FARM_DISPLAY_CAP = 60;
+function renderDataCenterFarm() {
+  const owned = state.workers.dataCenter || 0;
+  const farm = document.getElementById('datacenter-farm');
+  const grid = document.getElementById('farm-grid');
+  document.getElementById('farm-count').textContent = owned;
+  if (owned <= 0) {
+    farm.classList.add('hidden');
+    return;
+  }
+  farm.classList.remove('hidden');
+  grid.innerHTML = '';
+  const visibleCount = Math.min(owned, FARM_DISPLAY_CAP);
+  for (let i = 0; i < visibleCount; i++) {
+    const unit = document.createElement('div');
+    unit.className = 'farm-unit';
+    unit.style.setProperty('--i', i);
+    unit.title = 'Data Center #' + (i + 1);
+    unit.innerHTML = svgIcon('datacenter', '#2ee6d6');
+    grid.appendChild(unit);
+  }
+  if (owned > FARM_DISPLAY_CAP) {
+    const more = document.createElement('div');
+    more.className = 'farm-unit overflow';
+    more.textContent = '+' + fmt(owned - FARM_DISPLAY_CAP);
+    grid.appendChild(more);
+  }
+}
+
+function renderAll() { renderTop(); renderWorkers(); renderUpgrades(); renderPrestige(); renderDataCenterFarm(); }
+
+const anvilBtn = document.getElementById('anvil-btn');
+const forgePanel = document.getElementById('forge-panel');
+
+function baseCritChance() {
+  return state.upgrades.critChance ? 0.16 : 0.08;
+}
+
+anvilBtn.addEventListener('click', () => {
+  const isCrit = Math.random() < baseCritChance();
+  const critMult = isCrit ? (5 + Math.floor(Math.random() * 6)) : 1;
+  const gain = state.clickPower * state.viralMultiplier * critMult;
+  state.ingots += gain;
+  state.lifetimeViews += gain;
+
+  anvilBtn.classList.add(isCrit ? 'crit' : 'hit');
+  setTimeout(() => anvilBtn.classList.remove(isCrit ? 'crit' : 'hit'), isCrit ? 260 : 120);
+
+  if (isCrit) {
+    forgePanel.classList.add('screen-shake');
+    setTimeout(() => forgePanel.classList.remove('screen-shake'), 300);
+  }
+
+  const float = document.createElement('div');
+  float.className = 'float' + (isCrit ? ' crit' : '');
+  float.textContent = (isCrit ? 'VIRAL! +' : '+') + fmt(gain);
+  const rect = anvilBtn.getBoundingClientRect();
+  const panelRect = forgePanel.getBoundingClientRect();
+  float.style.left = (rect.left - panelRect.left + rect.width / 2 + (Math.random() * 40 - 20)) + 'px';
+  float.style.top = (rect.top - panelRect.top + rect.height / 3) + 'px';
+  forgePanel.appendChild(float);
+  setTimeout(() => float.remove(), 900);
+
+  renderTop();
+});
+
+let idleTimer = null;
+function resetIdleTimer() {
+  anvilBtn.classList.remove('idle-pulse');
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => anvilBtn.classList.add('idle-pulse'), 8000);
+}
+['click', 'mousemove', 'touchstart'].forEach(evt => document.addEventListener(evt, resetIdleTimer));
+resetIdleTimer();
+
+document.getElementById('tab-workers').addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-worker]');
+  if (!btn) return;
+  const id = btn.dataset.worker;
+  const worker = WORKERS.find(w => w.id === id);
+  const cost = workerCost(worker, state.workers[id]);
+  if (state.ingots >= cost) {
+    state.ingots -= cost;
+    state.workers[id]++;
+    renderAll();
+    saveGame();
+  }
+});
+
+document.getElementById('tab-upgrades').addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-upgrade]');
+  if (!btn) return;
+  const id = btn.dataset.upgrade;
+  const upgrade = UPGRADES.find(u => u.id === id);
+  if (!state.upgrades[id] && state.ingots >= upgrade.cost) {
+    state.ingots -= upgrade.cost;
+    state.upgrades[id] = true;
+    upgrade.apply();
+    renderAll();
+    saveGame();
+  }
+});
+
+document.getElementById('tab-shop').addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-pack]');
+  if (!btn) return;
+  const packId = btn.dataset.pack;
+  btn.disabled = true;
+  const originalLabel = btn.textContent;
+  btn.textContent = 'Loading…';
+  try {
+    const playerId = await getPlayerId();
+    const res = await fetch(`${PAYMENT_API}/create-checkout-session`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ packId, playerId }),
+    });
+    if (!res.ok) throw new Error('Checkout session request failed');
+    const { url } = await res.json();
+    window.location.href = url; // full navigation so Stripe can redirect back here
+  } catch (err) {
+    console.error('Checkout failed', err);
+    btn.disabled = false;
+    btn.textContent = originalLabel;
+    showEventBanner('warn', `<b>Checkout unavailable.</b> Try again in a moment.`, []);
+  }
+});
+
+// A stable anonymous id for this browser, used server-side to know whose
+// balance to credit. Stored personally (not shared) so it isn't visible
+// to other players.
+async function getPlayerId() {
+  try {
+    const existing = await window.storage.get('player-id', false);
+    if (existing && existing.value) return existing.value;
+  } catch (e) {}
+  const id = 'player_' + crypto.randomUUID();
+  await window.storage.set('player-id', id, false);
+  return id;
+}
+
+// Pulls the server-verified Clout balance and reconciles it into local
+// state. The webhook is the only thing that actually credits gems — this
+// just picks up whatever the server says the player is owed.
+async function syncGemBalance() {
+  try {
+    const playerId = await getPlayerId();
+    const res = await fetch(`${PAYMENT_API}/balance/${playerId}`);
+    if (!res.ok) return;
+    const { gems } = await res.json();
+    if (typeof gems === 'number' && gems !== state.gems) {
+      const gained = gems - state.gems;
+      state.gems = gems;
+      renderTop();
+      saveGame();
+      if (gained > 0) {
+        showEventBanner('bonus', `<b>Purchase confirmed!</b> +${fmt(gained)} Clout`, []);
+      }
+    }
+  } catch (e) {
+    console.error('Balance sync failed', e);
+  }
+}
+
+// If we just came back from Stripe Checkout, the URL will have a
+// session_id. Strip it from the address bar and give the webhook a moment
+// to land, then sync the balance (retry a few times since the webhook can
+// lag slightly behind the redirect).
+function handleCheckoutReturn() {
+  const params = new URLSearchParams(window.location.search);
+  const sessionId = params.get('session_id');
+  if (!sessionId) return;
+  window.history.replaceState({}, '', window.location.pathname);
+  let attempts = 0;
+  const tryAgain = async () => {
+    attempts++;
+    await syncGemBalance();
+    if (attempts < 5) setTimeout(tryAgain, 2000);
+  };
+  tryAgain();
+}
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.remove('hidden');
+    if (btn.dataset.tab === 'prestige') renderPrestige();
+  });
+});
+
+setInterval(() => {
+  const rate = currentRate();
+  if (rate > 0) {
+    const gained = rate / 10;
+    state.ingots += gained;
+    state.lifetimeViews += gained;
+    renderTop();
+  }
+}, 100);
+
+setInterval(saveGame, 5000);
+
+function spawnBonusPopup() {
+  const popup = document.createElement('button');
+  popup.className = 'bonus-popup';
+  popup.title = 'Click for a bonus!';
+  popup.innerHTML = svgIcon('bonus', '#ffe353');
+
+  const margin = 80;
+  const x = margin + Math.random() * (window.innerWidth - margin * 2);
+  const y = 100 + Math.random() * Math.max(window.innerHeight - 260, 200);
+  popup.style.left = x + 'px';
+  popup.style.top = y + 'px';
+
+  const lifespan = setTimeout(() => popup.remove(), 6000);
+
+  popup.addEventListener('click', () => {
+    clearTimeout(lifespan);
+    const roll = Math.random();
+    if (roll < 0.5) {
+      const bonus = Math.max(50, currentRate() * 20 + state.clickPower * 15);
+      state.ingots += bonus;
+      state.lifetimeViews += bonus;
+      showEventBanner('bonus', `<b>Trending!</b> +${fmt(bonus)} views`, []);
+    } else {
+      state.tempBoostActive = true;
+      state.tempBoostMult = 3;
+      showEventBanner('flame', `<b>Algorithm boost!</b> 3x production for 20s`, []);
+      setTimeout(() => { state.tempBoostActive = false; renderTop(); }, 20000);
+    }
+    renderTop();
+    popup.remove();
+  });
+
+  document.body.appendChild(popup);
+}
+
+function spawnDebuffEvent() {
+  if (state.debuffActive) return;
+  state.debuffActive = true;
+  showEventBanner('warn', `<b>Reported by a Karen!</b> Production down 70% until resolved.`, [
+    { label: 'Dismiss report', action: () => { state.debuffActive = false; renderTop(); } }
+  ]);
+}
+
+let activeBanner = null;
+function showEventBanner(iconName, html, buttons) {
+  if (activeBanner) activeBanner.remove();
+  const banner = document.createElement('div');
+  banner.className = 'event-banner';
+  const msg = document.createElement('div');
+  msg.className = 'msg';
+  msg.innerHTML = svgIcon(iconName, '#ff2fa0') + '<span>' + html + '</span>';
+  banner.appendChild(msg);
+  buttons.forEach(b => {
+    const btn = document.createElement('button');
+    btn.textContent = b.label;
+    btn.addEventListener('click', () => { b.action(); banner.remove(); if (activeBanner === banner) activeBanner = null; });
+    banner.appendChild(btn);
+  });
+  document.body.appendChild(banner);
+  activeBanner = banner;
+  if (buttons.length === 0) {
+    setTimeout(() => { banner.remove(); if (activeBanner === banner) activeBanner = null; }, 3200);
+  }
+}
+
+function scheduleRandomEvent() {
+  const delay = 15000 + Math.random() * 20000;
+  setTimeout(() => {
+    const roll = Math.random();
+    if (roll < 0.65) {
+      spawnBonusPopup();
+    } else {
+      spawnDebuffEvent();
+    }
+    scheduleRandomEvent();
+  }, delay);
+}
+
+loadGame();
+</script>
+</body>
+</html>
